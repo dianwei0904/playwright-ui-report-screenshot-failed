@@ -1,19 +1,20 @@
-# Playwright UI Report Screenshot Failed
+# Playwright UI Regression Failure Evidence
 
 This is a QA automation portfolio project using **Playwright**, **pytest**, and **pytest-html**.
 
-The project demonstrates UI automation testing for a login flow, HTML test report generation, and automatic screenshot capture when a test case fails.
+The project demonstrates a UI regression testing workflow from a black-box QA perspective.  
+It does not assume which test case will fail. Instead, all test cases are written with valid expected results. If any test fails during execution, the framework automatically captures a screenshot and embeds it into the HTML report.
 
 ## Project Purpose
 
 The main goal of this project is to demonstrate how a QA engineer can:
 
-- Automate browser-based UI test cases with Playwright
-- Structure tests using pytest
+- Automate browser-based UI regression test cases with Playwright
+- Structure test cases using pytest
 - Apply the Page Object Model pattern
 - Generate an HTML test report
-- Capture screenshots automatically when a test fails
-- Separate normal test execution from intentional failed-case demonstration
+- Capture screenshots automatically on unexpected test failures
+- Keep test evidence traceable and reviewable
 
 ## Tech Stack
 
@@ -36,16 +37,15 @@ https://www.saucedemo.com/
 
 | Test Case | Description | Expected Result |
 |---|---|---|
-| `test_login_success_with_valid_user` | Login with valid username and password | User is redirected to inventory page |
-| `test_login_failed_with_wrong_password` | Login with valid username and wrong password | Error message is displayed |
-| `test_login_failed_with_empty_username` | Login with empty username | Username required error is displayed |
-| `test_product_list_visible_after_login` | Login successfully and check product list | Product list is visible |
-| `test_failed_screenshot_demo` | Intentional failed test for screenshot demo | Test fails and screenshot is captured |
+| `test_login_success_with_valid_user` | Login with valid username and password | User is redirected to the inventory page |
+| `test_login_failed_with_wrong_password` | Login with a valid username and wrong password | Error message is displayed |
+| `test_login_failed_with_empty_username` | Login with an empty username | Username required error is displayed |
+| `test_product_list_visible_after_login` | Login successfully and check the product list | Product list is visible |
 
 ## Project Structure
 
 ```text
-playwright-ui-report-screenshot-failed/
+playwright-ui-regression-failure-evidence/
 ├── .gitignore
 ├── README.md
 ├── conftest.py
@@ -82,36 +82,19 @@ Install Playwright browser:
 playwright install chromium
 ```
 
-## Run Normal Test Cases
+## Run Tests
 
-The intentional failed test is excluded by marker filtering:
+Run the full regression test suite:
 
 ```bash
-./.venv/bin/python -m pytest -m "not failed_demo"
+./.venv/bin/python -m pytest
 ```
 
 Expected result:
 
 ```text
-4 passed, 1 deselected
+4 passed
 ```
-
-## Run Failed Screenshot Demo
-
-This command runs only the intentional failed test case:
-
-```bash
-./.venv/bin/python -m pytest -m failed_demo
-```
-
-Expected result:
-
-```text
-1 failed, 4 deselected
-```
-
-This failure is expected.  
-The purpose is to demonstrate that the framework can automatically capture a screenshot when a UI test fails.
 
 ## HTML Report
 
@@ -127,17 +110,24 @@ Open the report:
 open reports/report.html
 ```
 
-## Screenshot Capture
+## Failure Screenshot Capture
 
-When a test fails, a screenshot is saved under:
+The framework captures screenshots only when a test fails unexpectedly during execution.
 
-```text
-reports/screenshots/
+Screenshot logic is implemented in `conftest.py` through the pytest hook:
+
+```python
+if report.when == "call" and report.failed:
+    page.screenshot(...)
 ```
 
-The failed screenshot is also embedded into the HTML report.
+When a failure occurs:
 
-## Important Notes
+- A screenshot is saved under `reports/screenshots/`
+- The screenshot is embedded into `reports/report.html`
+- The failed test can be reviewed with both error logs and visual evidence
+
+## Git Ignore Policy
 
 Generated reports, screenshots, cache files, and virtual environment files are ignored by Git.
 
@@ -153,13 +143,9 @@ reports/screenshots/*.png
 
 ## Portfolio Highlight
 
-This project shows more than basic UI automation.
+This project is designed as a regression testing portfolio, not a forced-failure demo.
 
-It demonstrates a practical QA workflow where test execution produces readable evidence through:
+All test cases are based on valid functional expectations.  
+The screenshot mechanism is used as a failure evidence system: it activates only when an actual regression or unexpected test failure occurs.
 
-- HTML test reports
-- failed-case screenshots
-- Page Object Model structure
-- pytest marker-based test separation
-
-This makes the project closer to a real QA automation workflow, where test results must be traceable and reviewable.    
+This makes the project closer to a real QA automation workflow, where test results must be traceable, reviewable, and useful for debugging.

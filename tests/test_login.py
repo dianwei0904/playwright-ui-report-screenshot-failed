@@ -1,5 +1,3 @@
-import pytest
-
 from pages.login_page import LoginPage
 
 
@@ -39,16 +37,3 @@ def test_product_list_visible_after_login(page):
     login_page.login("standard_user", "secret_sauce")
 
     login_page.assert_product_list_visible()
-
-
-@pytest.mark.failed_demo
-def test_failed_screenshot_demo(page):
-    """
-    This test is intentionally failed to demonstrate screenshot capture in the HTML report.
-    """
-    login_page = LoginPage(page)
-
-    login_page.open()
-    login_page.login("standard_user", "wrong_password")
-
-    login_page.assert_login_success()
