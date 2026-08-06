@@ -1,151 +1,152 @@
-# Playwright UI Regression Failure Evidence
+# Playwright Regression Failure Evidence
 
-This is a QA automation portfolio project using **Playwright**, **pytest**, and **pytest-html**.
+A Playwright and Pytest UI automation project that validates SauceDemo login behavior and automatically preserves visual evidence when a test fails. The framework uses Page Object Model for maintainability and embeds failure screenshots into a self-contained HTML report for faster defect analysis.
 
-The project demonstrates a UI regression testing workflow from a black-box QA perspective.  
-It does not assume which test case will fail. Instead, all test cases are written with valid expected results. If any test fails during execution, the framework automatically captures a screenshot and embeds it into the HTML report.
+## What It Demonstrates
 
-## Project Purpose
+| Area | Implementation |
+|---|---|
+| UI automation | Playwright synchronous API with Chromium |
+| Test framework | Pytest |
+| Design pattern | Page Object Model |
+| Positive coverage | Valid login and inventory visibility |
+| Negative coverage | Wrong password and empty username |
+| Failure evidence | Full-page screenshot on failed test |
+| Reporting | Self-contained pytest-html report |
+| Browser lifecycle | Session-scoped browser and per-test context |
 
-The main goal of this project is to demonstrate how a QA engineer can:
+## Test Flow
 
-- Automate browser-based UI regression test cases with Playwright
-- Structure test cases using pytest
-- Apply the Page Object Model pattern
-- Generate an HTML test report
-- Capture screenshots automatically on unexpected test failures
-- Keep test evidence traceable and reviewable
+```text
+Pytest Test Case
+    ↓
+Login Page Object
+    ↓
+Playwright Browser
+    ↓
+SauceDemo UI
+    ↓
+Assertion Result
+    ├── Passed → Continue
+    └── Failed → Capture Screenshot
+                    ↓
+              Save Evidence File
+                    ↓
+              Embed in HTML Report
+```
+
+## Test Coverage
+
+| Scenario | Expected Result |
+|---|---|
+| Valid username and password | Redirect to inventory page |
+| Wrong password | Authentication error is displayed |
+| Empty username | Required-field error is displayed |
+| Successful login | Product list is visible |
+
+## Key Engineering Decisions
+
+- `LoginPage` centralizes locators, user actions, and assertions.
+- The Chromium browser is created once per test session to reduce repeated startup cost.
+- Each test receives a new browser context to isolate cookies and session state.
+- Screenshots are captured only when the test call phase fails.
+- Screenshot filenames contain the test name and timestamp for traceability.
+- Screenshot files are embedded into the HTML report as Base64 data.
+- The HTML report is self-contained, making it easier to share without separate assets.
+- Screenshot files remain available even if report embedding fails.
 
 ## Tech Stack
 
-- Python 3.13
-- pytest
-- Playwright
-- pytest-html
-- pytest-metadata
-- SauceDemo test website
-
-## Test Target
-
-Website:
-
-```text
-https://www.saucedemo.com/
-```
-
-## Test Scenarios
-
-| Test Case | Description | Expected Result |
-|---|---|---|
-| `test_login_success_with_valid_user` | Login with valid username and password | User is redirected to the inventory page |
-| `test_login_failed_with_wrong_password` | Login with a valid username and wrong password | Error message is displayed |
-| `test_login_failed_with_empty_username` | Login with an empty username | Username required error is displayed |
-| `test_product_list_visible_after_login` | Login successfully and check the product list | Product list is visible |
+Python · Pytest · Playwright · pytest-html · Page Object Model
 
 ## Project Structure
 
 ```text
 playwright-ui-regression-failure-evidence/
-├── .gitignore
-├── README.md
+├── pages/
+│   └── login_page.py
+├── tests/
+│   └── test_login.py
 ├── conftest.py
 ├── pytest.ini
 ├── requirements.txt
-├── pages/
-│   ├── __init__.py
-│   └── login_page.py
-├── tests/
-│   ├── __init__.py
-│   └── test_login.py
-└── reports/
-    └── screenshots/
+└── README.md
 ```
 
-## Setup
+Generated after execution:
+
+```text
+reports/
+├── report.html
+└── screenshots/
+    └── <test_name>_<timestamp>.png
+```
+
+## Run Locally
 
 Create and activate a virtual environment:
 
 ```bash
-uv venv
+python -m venv .venv
+```
+
+Windows:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+python -m pytest
+```
+
+macOS / Linux:
+
+```bash
 source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+python -m pytest
 ```
 
-Install dependencies:
-
-```bash
-uv pip install -r requirements.txt
-```
-
-Install Playwright browser:
-
-```bash
-playwright install chromium
-```
-
-## Run Tests
-
-Run the full regression test suite:
-
-```bash
-./.venv/bin/python -m pytest
-```
-
-Expected result:
-
-```text
-4 passed
-```
-
-## HTML Report
-
-After running tests, an HTML report is generated at:
+The default Pytest configuration automatically generates:
 
 ```text
 reports/report.html
 ```
 
-Open the report:
+## Failure Evidence Behavior
 
-```bash
-open reports/report.html
-```
+When a test fails during execution:
 
-## Failure Screenshot Capture
+1. Pytest retrieves the active Playwright `page` fixture.
+2. A full-page screenshot is saved under `reports/screenshots/`.
+3. The image is converted to Base64.
+4. The screenshot is embedded directly into the pytest-html report.
+5. The original screenshot file remains available for separate inspection.
 
-The framework captures screenshots only when a test fails unexpectedly during execution.
+## Current Limitations
 
-Screenshot logic is implemented in `conftest.py` through the pytest hook:
+- Test execution currently uses Chromium only.
+- The browser runs in headless mode.
+- Test data and the target URL are defined in code.
+- The project covers the login workflow only.
+- CI execution, parallel testing, video recording, tracing, and cross-browser matrices are not included.
+- The tested website is a public demonstration application and may change independently.
 
-```python
-if report.when == "call" and report.failed:
-    page.screenshot(...)
-```
+## Portfolio Value
 
-When a failure occurs:
+This project demonstrates more than UI interaction automation. It shows how to design test infrastructure that produces actionable failure evidence, isolates test sessions, separates page logic from test cases, and generates a portable report for regression analysis.
 
-- A screenshot is saved under `reports/screenshots/`
-- The screenshot is embedded into `reports/report.html`
-- The failed test can be reviewed with both error logs and visual evidence
+## Interview Talking Points
 
-## Git Ignore Policy
+- Why use a new browser context for each test?
+- Why keep the browser session-scoped?
+- Why capture screenshots only during the call phase?
+- Why embed screenshots into a self-contained HTML report?
+- How does Page Object Model improve maintainability?
+- How would you add video, trace, and network evidence?
+- How would you integrate this suite into GitHub Actions or Jenkins?
 
-Generated reports, screenshots, cache files, and virtual environment files are ignored by Git.
+## Resume Highlight
 
-Ignored files include:
-
-```text
-.venv/
-.pytest_cache/
-__pycache__/
-reports/report.html
-reports/screenshots/*.png
-```
-
-## Portfolio Highlight
-
-This project is designed as a regression testing portfolio, not a forced-failure demo.
-
-All test cases are based on valid functional expectations.  
-The screenshot mechanism is used as a failure evidence system: it activates only when an actual regression or unexpected test failure occurs.
-
-This makes the project closer to a real QA automation workflow, where test results must be traceable, reviewable, and useful for debugging.
+> Built a Playwright and Pytest UI regression suite using Page Object Model, isolated browser contexts, automatic failure screenshots, and self-contained HTML reports with embedded visual evidence.
